@@ -1,6 +1,9 @@
 /* Hida AIoT: Telemetry Controller, Retina Canvas Chart & Safe AI Assistant
    Zero hardcoded secrets; XSS-safe DOM rendering; Demo & Firebase Live modes */
 
+(() => {
+"use strict";
+
 const MAX_HISTORY = 30;
 const RANGE_MAX_CM = 400;
 const DANGER_THRESHOLD_CM = 10;
@@ -8,6 +11,22 @@ const CAUTION_THRESHOLD_CM = 100;
 const CHART_PAD = { top: 14, right: 14, bottom: 24, left: 40 };
 
 const DEFAULT_FIREBASE_URL = "https://hida-s-ai-iot-hcsr04-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+function readStorage(store, key, fallback = "") {
+  try {
+    return store.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(store, key, value) {
+  try {
+    store.setItem(key, value);
+  } catch {
+    // Ignore storage denial (for example strict file:// privacy modes)
+  }
+}
 
 const state = {
   mode: "demo", // "demo" | "live"
@@ -18,10 +37,10 @@ const state = {
   liveUnsubscribe: null,
   demoTimer: null,
   ttsEnabled: false,
-  aiMode: sessionStorage.getItem("hida_ai_mode") || "local", // "local" | "proxy" | "byok"
-  proxyUrl: sessionStorage.getItem("hida_proxy_url") || "/api/chat",
-  byokKey: sessionStorage.getItem("hida_gemini_key") || "",
-  firebaseUrl: sessionStorage.getItem("hida_firebase_url") || DEFAULT_FIREBASE_URL,
+  aiMode: readStorage(sessionStorage, "hida_ai_mode", "local"), // "local" | "proxy" | "byok"
+  proxyUrl: readStorage(sessionStorage, "hida_proxy_url", "/api/chat"),
+  byokKey: readStorage(sessionStorage, "hida_gemini_key", ""),
+  firebaseUrl: readStorage(sessionStorage, "hida_firebase_url", DEFAULT_FIREBASE_URL),
   hoverIndex: -1,
   lastModalTrigger: null,
   activeRecognition: null,
@@ -89,12 +108,12 @@ function applyTheme(theme) {
   els.themeBtn.setAttribute("aria-pressed", String(isDark));
   els.themeSun.classList.toggle("hidden", !isDark);
   els.themeMoon.classList.toggle("hidden", isDark);
-  localStorage.setItem("hida_theme", isDark ? "dark" : "light");
+  writeStorage(localStorage, "hida_theme", isDark ? "dark" : "light");
   drawChart();
 }
 
 function initTheme() {
-  const saved = localStorage.getItem("hida_theme");
+  const saved = readStorage(localStorage, "hida_theme", "");
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   applyTheme(saved || (prefersDark ? "dark" : "light"));
 }
@@ -937,10 +956,10 @@ function bindEvents() {
     state.byokKey = nextKey;
     state.firebaseUrl = nextFirebase;
 
-    sessionStorage.setItem("hida_ai_mode", state.aiMode);
-    sessionStorage.setItem("hida_proxy_url", state.proxyUrl);
-    sessionStorage.setItem("hida_gemini_key", state.byokKey);
-    sessionStorage.setItem("hida_firebase_url", state.firebaseUrl);
+    writeStorage(sessionStorage, "hida_ai_mode", state.aiMode);
+    writeStorage(sessionStorage, "hida_proxy_url", state.proxyUrl);
+    writeStorage(sessionStorage, "hida_gemini_key", state.byokKey);
+    writeStorage(sessionStorage, "hida_firebase_url", state.firebaseUrl);
 
     updateAiEngineBadge();
     closeModal(els.settingsModal);
@@ -961,3 +980,4 @@ bindEvents();
 syncSettingsUi();
 resetChat();
 startDemoMode();
+})();
