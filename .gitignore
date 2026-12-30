@@ -1,0 +1,22 @@
+# Credentials & Environment
+.env
+.env.*
+secrets.h
+
+# Legacy prototype containing hardcoded keys (keep local only)
+hida aiiot.html
+
+# Internal working docs & raw audit captures
+docs/HANDOFF_*.md
+docs/MEMORY.md
+docs/TASKS.md
+docs/audit/
+
+# Editor, OS, Build & Agent artifacts
+.vscode/
+.agent/
+.agents/
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
