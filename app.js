@@ -597,23 +597,39 @@ async function queryAssistant(question) {
     if (!state.byokKey) {
       throw new Error("Gemini API key belum diisi. Buka Settings untuk memasukkan key sesi atau gunakan Local Engine.");
     }
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.byokKey)}`;
     const prompt = `Current ESP32 HC-SR04 telemetry: distance=${payload.distanceCm} cm, zone=${payload.zone}, samples=${payload.historyCount}. Answer concisely in clear Indonesian (2-3 sentences) with accurate electronics insight. User question: ${question}`;
-    const res = await fetch(endpoint, {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": state.byokKey,
+      },
+      body: JSON.stringify({
+        model: "gemini-3.5-flash-lite",
+        input: { parts: [{ text: prompt }] },
+      }),
       signal: makeTimeoutSignal(10000),
     });
     if (!res.ok) {
-      throw new Error(`Gemini API error (${res.status}). Check API key quota or switch to Local Engine.`);
+      throw new Error(`Gemini API error (${res.status}). Check API key, restrictions, or switch to Local Engine.`);
     }
     const data = await res.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    return { text: reply || "Model tidak mengembalikan teks.", source: "Gemini 2.5 Flash (BYOK)" };
+    const reply = extractInteractionText(data);
+    return { text: reply || "Model tidak mengembalikan teks.", source: "Gemini 3.5 Flash-Lite (BYOK)" };
   }
 
   return { text: buildLocalDiagnosticReply(question), source: "Local Telemetry Engine" };
+}
+
+function extractInteractionText(data) {
+  const steps = Array.isArray(data?.steps) ? data.steps : [];
+  return steps
+    .filter((step) => step?.type === "model_output" && Array.isArray(step.content))
+    .flatMap((step) => step.content)
+    .filter((part) => part?.type === "text" && typeof part.text === "string")
+    .map((part) => part.text.trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function speakText(text) {
@@ -671,6 +687,16 @@ function startVoiceInput() {
     return;
   }
 
+  if (location.protocol === "file:" || !window.isSecureContext) {
+    appendMessage(
+      "ai",
+      "Input suara memerlukan http://localhost atau https://. Jalankan server lokal (contoh: python -m http.server 8080) lalu buka http://localhost:8080.",
+      "Voice Requires Server",
+      true
+    );
+    return;
+  }
+
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     appendMessage("ai", "Browser ini belum mendukung Speech Recognition. Gunakan Chrome atau Edge untuk input suara.", "Voice Unsupported", true);
@@ -696,7 +722,14 @@ function startVoiceInput() {
   };
 
   recognition.onerror = (event) => {
-    appendMessage("ai", `Input suara gagal (${event.error}). Periksa izin mikrofon browser.`, "Voice Error", true);
+    const hints = {
+      "not-allowed": "Izin mikrofon diblokir. Klik ikon izin di address bar browser (Microphone -> Allow), lalu cek Windows Settings -> Privacy & security -> Microphone.",
+      "service-not-allowed": "Layanan Speech Recognition diblokir oleh browser atau kebijakan perangkat.",
+      "audio-capture": "Mikrofon tidak terdeteksi. Pastikan perangkat mic terpasang dan aktif.",
+      "no-speech": "Tidak ada suara yang terdeteksi. Coba bicara lebih dekat ke mikrofon.",
+    };
+    const detail = hints[event.error] || `Input suara gagal (${event.error}). Periksa izin mikrofon browser.`;
+    appendMessage("ai", detail, `Voice Error: ${event.error}`, true);
   };
 
   recognition.onend = () => {
@@ -705,7 +738,14 @@ function startVoiceInput() {
     els.micBtn.setAttribute("aria-pressed", "false");
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (err) {
+    state.activeRecognition = null;
+    els.micBtn.classList.remove("is-active-voice");
+    els.micBtn.setAttribute("aria-pressed", "false");
+    appendMessage("ai", `Tidak dapat memulai input suara (${err.message}).`, "Voice Error", true);
+  }
 }
 
 function getActiveModal() {

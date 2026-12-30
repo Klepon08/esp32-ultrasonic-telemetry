@@ -35,14 +35,18 @@ export default async function handler(req, res) {
   ].join("\n");
 
   try {
-    const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      }
-    );
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        model: "gemini-3.5-flash-lite",
+        input: { parts: [{ text: prompt }] },
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
 
     if (!upstream.ok) {
       res.status(upstream.status).json({ error: `Upstream Gemini error (${upstream.status})` });
@@ -50,8 +54,15 @@ export default async function handler(req, res) {
     }
 
     const data = await upstream.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
-    res.status(200).json({ reply });
+    const steps = Array.isArray(data?.steps) ? data.steps : [];
+    const reply = steps
+      .filter((step) => step?.type === "model_output" && Array.isArray(step.content))
+      .flatMap((step) => step.content)
+      .filter((part) => part?.type === "text" && typeof part.text === "string")
+      .map((part) => part.text.trim())
+      .filter(Boolean)
+      .join("\n\n");
+    res.status(200).json({ reply: reply || "No text returned." });
   } catch (err) {
     res.status(502).json({ error: "Failed to reach Gemini API." });
   }

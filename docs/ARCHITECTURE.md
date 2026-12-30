@@ -18,8 +18,8 @@
         |-- Retina Canvas Chart (last 30 samples + 10 cm / 100 cm guides)
         |-- Diagnostic Assistant
                 |-- Local Telemetry Engine (offline, zero key)
-                |-- POST /api/chat -> [Vercel Serverless Proxy] (api/chat.js) -> Gemini 2.5 Flash
-                |-- Optional BYOK (sessionStorage only) -> Gemini 2.5 Flash
+                |-- POST /api/chat -> [Vercel Serverless Proxy] (api/chat.js) -> Gemini 3.5 Flash-Lite
+                |-- Optional BYOK (sessionStorage only) -> Gemini 3.5 Flash-Lite
 ```
 
 ## 2. Hardware Layer (`esp32_hcsr04.ino`)
@@ -68,7 +68,7 @@
 
 - Accepts `POST` JSON `{ question, distanceCm, zone, historyCount }`.
 - Validates payload types and caps `question` at `400` characters.
-- Reads `process.env.GEMINI_API_KEY` on the server and forwards the grounded prompt to `gemini-2.5-flash`.
+- Reads `process.env.GEMINI_API_KEY` on the server and forwards the grounded prompt to `gemini-3.5-flash-lite` via the Interactions API (`x-goog-api-key` header).
 - Returns `{ reply }` on success or structured HTTP `400/405/500/502` errors without leaking server keys.
 
 ## 6. Security Boundaries
