@@ -1,0 +1,5 @@
+{
+  "name": "esp32-hcsr04-aiot",
+  "private": true,
+  "type": "module"
+}
