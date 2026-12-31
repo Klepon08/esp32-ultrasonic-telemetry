@@ -109,9 +109,7 @@
   --chart-fill-bottom: rgba(56, 189, 248, 0.01);
 }
 
-/* ==========================================================================
-   Reset & Base
-   ========================================================================== */
+/* Reset & Base */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -145,9 +143,7 @@ html, body {
   display: none !important;
 }
 
-/* ==========================================================================
-   Chromatic Wash Ambient Background
-   ========================================================================== */
+/* Chromatic Wash Ambient Background */
 
 .ambient-canvas {
   position: fixed;
@@ -193,9 +189,7 @@ html, body {
   background: radial-gradient(circle, var(--orb-3) 0%, transparent 72%);
 }
 
-/* ==========================================================================
-   Layout Shell
-   ========================================================================== */
+/* Layout Shell */
 
 .app-shell {
   position: relative;
@@ -210,9 +204,7 @@ html, body {
   min-height: 100dvh;
 }
 
-/* ==========================================================================
-   Glass Surfaces (Pure Depth, No Wireframe Outlines)
-   ========================================================================== */
+/* Glass Surfaces (Pure Depth, No Wireframe Outlines) */
 
 .glass-surface {
   background: var(--glass-surface);
@@ -232,9 +224,7 @@ html, body {
   box-shadow: var(--shadow-well);
 }
 
-/* ==========================================================================
-   Top Bar
-   ========================================================================== */
+/* Top Bar */
 
 .top-bar {
   display: flex;
@@ -475,9 +465,7 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-/* ==========================================================================
-   Main Workspace Grid
-   ========================================================================== */
+/* Main Workspace Grid */
 
 .workspace-grid {
   display: grid;
@@ -593,9 +581,7 @@ input:focus-visible {
   color: var(--text-secondary);
 }
 
-/* ==========================================================================
-   Telemetry Hero & KPI Wells
-   ========================================================================== */
+/* Telemetry Hero & KPI Wells */
 
 .hero-well {
   padding: 20px;
@@ -747,9 +733,7 @@ input:focus-visible {
   color: var(--text-primary);
 }
 
-/* ==========================================================================
-   Real-Time History Chart Well
-   ========================================================================== */
+/* Real-Time History Chart Well */
 
 .chart-well {
   padding: 16px;
@@ -832,9 +816,7 @@ input:focus-visible {
   font-size: 13.5px;
 }
 
-/* ==========================================================================
-   Demo Simulator Controls
-   ========================================================================== */
+/* Demo Simulator Controls */
 
 .demo-well {
   padding: 16px;
@@ -872,9 +854,7 @@ input:focus-visible {
   cursor: pointer;
 }
 
-/* ==========================================================================
-   Diagnostic Assistant Panel
-   ========================================================================== */
+/* Diagnostic Assistant Panel */
 
 .chat-panel {
   min-height: 540px;
@@ -989,9 +969,7 @@ input:focus-visible {
   box-shadow: 0 8px 20px -6px rgba(var(--danger-rgb), 0.32), inset 0 1px 0 var(--glass-specular);
 }
 
-/* ==========================================================================
-   Modals (Glass Sheets)
-   ========================================================================== */
+/* Modals (Glass Sheets) */
 
 .modal-backdrop {
   position: fixed;
@@ -1110,9 +1088,7 @@ input:focus-visible {
   margin-top: 4px;
 }
 
-/* ==========================================================================
-   Responsive Breakpoints (1024px / 768px / 375px)
-   ========================================================================== */
+/* Responsive Breakpoints (1024px / 768px / 375px) */
 
 @media (max-width: 1023px) {
   .workspace-grid {
@@ -1211,9 +1187,7 @@ input:focus-visible {
   }
 }
 
-/* ==========================================================================
-   Reduced Motion
-   ========================================================================== */
+/* Reduced Motion */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

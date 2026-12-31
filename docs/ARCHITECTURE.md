@@ -31,8 +31,8 @@
 | Echo Pin | `GPIO 18` (`INPUT`) | `esp32_hcsr04.ino:7` |
 | Sound Speed Constant | `0.034 cm/us` | `esp32_hcsr04.ino:8` |
 | Distance Formula | `duration * 0.034 / 2` | `esp32_hcsr04.ino:26` |
-| Polling Interval | `2000 ms` (`0.5 Hz`) | `esp32_hcsr04.ino:56` |
-| Valid Range Filter | `0 < distanceCm < 400` | `esp32_hcsr04.ino:61` |
+| Polling Interval | `2000 ms` (`0.5 Hz`) | `esp32_hcsr04.ino:58` |
+| Valid Range Filter | `0 < distanceCm < 400` | `esp32_hcsr04.ino:63` |
 
 **Hardware note:** HC-SR04 outputs a 5V echo signal on many boards. Use a resistive voltage divider (for example `1 kOhm` + `2 kOhm`) on `GPIO 18` to protect the 3.3V ESP32 input pin.
 
@@ -75,4 +75,3 @@
 
 - **Client code (`index.html`, `app.js`):** Contains zero API keys or database secrets.
 - **Firmware (`esp32_hcsr04.ino`):** Loads Wi-Fi and Firebase credentials from local `secrets.h` (copied from `secrets.example.h` and ignored by `.gitignore`).
-- **Legacy prototype (`hida aiiot.html`):** Excluded via `.gitignore` and kept local-only as reference.

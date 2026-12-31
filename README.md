@@ -1,66 +1,67 @@
-# Hida AIoT: ESP32 + HC-SR04 Telemetry Dashboard
+# Hida AIoT: Dashboard Telemetri Ultrasonik ESP32 + HC-SR04
 
-Real-time ultrasonic distance telemetry dashboard backed by ESP32, Firebase Realtime Database, and an AI diagnostic assistant. Designed with an Adaptive Liquid Glass interface (Light and Dark modes), a built-in Demo Simulator for offline portfolio review, and zero hardcoded API keys in client code.
+Dashboard pemantauan jarak ultrasonik secara real-time berbasis ESP32, sensor HC-SR04, Firebase Realtime Database (RTDB), dan asisten diagnostik AI. Antarmuka dirancang dengan gaya Adaptive Liquid Glass (Light Mode dan Dark Mode), dilengkapi Demo Simulator agar dapat diuji tanpa perangkat keras aktif, serta tanpa API key yang di-hardcode pada kode klien.
 
-## Architecture
+- **Repositori GitHub:** [github.com/Klepon08/esp32-hcsr04-aiot](https://github.com/Klepon08/esp32-hcsr04-aiot)
+- **Target Deploy:** Vercel (static assets + serverless function `/api/chat`)
 
-1. **HC-SR04 Ultrasonic Sensor**: Emits 40 kHz trigger pulse (10 us) and measures echo return duration (`2 to 400 cm`, `SOUND_SPEED = 0.034 cm/us`).
-2. **ESP32 Firmware (`esp32_hcsr04.ino`)**: Reads distance every `2000 ms`, filters readings within `0 < d < 400 cm`, updates `sensor/jarak`, and appends history to `sensor/riwayat`.
-3. **Firebase RTDB**: Stores latest state and rolling history in `asia-southeast1`.
-4. **Web Dashboard (`index.html`, `styles.css`, `app.js`)**: Renders real-time readout, zone classification (`< 10 cm` Collision Risk, `10 to 100 cm` Caution, `> 100 cm` Clear), 30-sample Canvas history chart, Demo Simulator, and AI diagnostics.
-5. **Serverless AI Proxy (`api/chat.js`)**: Optional Vercel Function endpoint that keeps `GEMINI_API_KEY` on the server.
+## Arsitektur Sistem
 
-## Hardware Pinout
+1. **Sensor Ultrasonik HC-SR04:** Memancarkan pulsa pemicu 40 kHz selama 10 us dan mengukur durasi pantulan (`2 sampai 400 cm`, konstanta `SOUND_SPEED = 0.034 cm/us`).
+2. **Firmware ESP32 (`esp32_hcsr04.ino`):** Membaca jarak setiap `2000 ms`, memvalidasi rentang `0 < d < 400 cm`, memperbarui nilai terbaru pada `sensor/jarak`, dan menambahkan riwayat ke `sensor/riwayat`. Kredensial Wi-Fi dan Firebase dimuat dari `secrets.h` lokal.
+3. **Firebase RTDB:** Menyimpan data telemetri terbaru dan daftar riwayat pada region `asia-southeast1`.
+4. **Web Dashboard (`index.html`, `styles.css`, `app.js`):** Menampilkan pembacaan jarak real-time, klasifikasi 3 zona keamanan (`< 10 cm` Collision Risk, `10 sampai 100 cm` Caution Zone, `> 100 cm` Clear Range), grafik Canvas 30 sampel, Demo Simulator, dan asisten diagnostik.
+5. **Serverless AI Proxy (`api/chat.js`):** Endpoint Vercel Function opsional yang meneruskan pertanyaan ke model `gemini-3.5-flash-lite` melalui Gemini Interactions API menggunakan environment variable `GEMINI_API_KEY` di sisi server.
 
-| HC-SR04 Pin | ESP32 Pin | Notes |
+## Pinout Perangkat Keras
+
+| Pin HC-SR04 | Pin ESP32 | Catatan |
 | --- | --- | --- |
-| VCC | 5V / VIN | Sensor power supply |
-| GND | GND | Common ground |
-| TRIG | GPIO 5 | 10 us trigger output |
-| ECHO | GPIO 18 | Echo pulse input (use voltage divider if 5V logic) |
+| VCC | 5V / VIN | Catu daya sensor |
+| GND | GND | Ground bersama |
+| TRIG | GPIO 5 | Output pulsa pemicu 10 us |
+| ECHO | GPIO 18 | Input pulsa echo (gunakan pembagi tegangan jika output logika 5V) |
 
-## Project Structure
+## Struktur Proyek
 
 ```text
 esp32_hcsr04/
 ├── docs/
-│   ├── PRD.md          # Product requirements & acceptance criteria
-│   ├── ARCHITECTURE.md # End-to-end hardware, RTDB & proxy architecture
-│   ├── DESIGN.md       # Adaptive Liquid Glass tokens & interaction spec
-│   └── PREFERENCES.md  # Project design, output & verification standards
+│   ├── PRD.md          # Kebutuhan produk dan kriteria penerimaan
+│   ├── ARCHITECTURE.md # Arsitektur end-to-end hardware, RTDB, dan proxy
+│   └── DESIGN.md       # Spesifikasi token Adaptive Liquid Glass dan interaksi
 ├── api/
-│   └── chat.js         # Vercel serverless proxy for Gemini API
-├── index.html          # Portfolio telemetry dashboard
-├── styles.css          # Adaptive Liquid Glass tokens & responsive layout
-├── app.js              # Telemetry state, Retina Canvas chart, Demo/Live & AI logic
-├── esp32_hcsr04.ino    # ESP32 Arduino firmware
-├── secrets.example.h   # Credential template for firmware
-├── vercel.json         # Vercel deployment & security headers config
-├── .gitignore          # Excludes secrets.h, .env*, legacy prototype & internal docs
+│   └── chat.js         # Vercel serverless proxy untuk Gemini API
+├── index.html          # Halaman utama dashboard telemetri
+├── styles.css          # Token desain Adaptive Liquid Glass dan tata letak responsif
+├── app.js              # Logika telemetri, grafik Canvas, Demo/Live, dan asisten AI
+├── esp32_hcsr04.ino    # Firmware Arduino untuk ESP32
+├── secrets.example.h   # Template kredensial lokal firmware
+├── vercel.json         # Konfigurasi deploy dan header keamanan Vercel
+├── .gitignore          # Pengecualian kredensial dan dokumen kerja internal
 └── README.md
 ```
 
-## Running Locally
+## Menjalankan Secara Lokal
 
-Serve the folder with any static server (needed for ES modules):
+File `index.html` dapat langsung dibuka di browser (`file://`) karena `app.js` dimuat dengan atribut `defer`, atau dijalankan melalui server statis lokal untuk pengalaman penuh (termasuk input suara Web Speech API):
 
 ```bash
 npx serve .
-# or
+# atau
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080`. The dashboard starts in **Demo Mode** so all controls, threshold alerts, charts, and the local diagnostic engine work immediately without hardware attached. Switch to **Live** in the top bar to poll Firebase RTDB.
+Buka `http://localhost:8080`. Dashboard otomatis berjalan pada **Demo Mode** sehingga slider simulasi, preset zona, grafik 30 sampel, dan **Local Telemetry Engine** langsung aktif tanpa perangkat keras. Klik **Live** pada bilah atas untuk membaca data langsung dari Firebase RTDB.
 
-## Deploying to Vercel
+## Deploy ke Vercel
 
-1. Push this repository to GitHub (verify `hida aiiot.html` and `secrets.h` remain ignored).
-2. Import the repository in Vercel with Framework Preset set to **Other** (no build command needed).
-3. In **Project Settings > Environment Variables**, add `GEMINI_API_KEY` to enable the `/api/chat` serverless proxy (`api/chat.js`).
-4. Deploy. Static assets are served with security headers from `vercel.json`, and `/api/chat` stays cache-free (`Cache-Control: no-store`).
+1. Push repositori ini ke GitHub dan pastikan file lokal sensitif (`secrets.h`, `.env*`) tetap terabaikan.
+2. Impor repositori di Vercel dengan **Framework Preset: Other** (tanpa *build command*).
+3. Tambahkan environment variable `GEMINI_API_KEY` di **Project Settings > Environment Variables** untuk mengaktifkan mode **Serverless Proxy (`/api/chat`)**.
+4. Klik **Deploy**. Header keamanan dan aturan cache diterapkan otomatis melalui `vercel.json`.
 
-## Security Checklist Before Public Push
+## Catatan Keamanan Firmware
 
-- Copy `secrets.example.h` to `secrets.h` (already referenced by `esp32_hcsr04.ino` and ignored by `.gitignore`) before compiling firmware.
-- Rotate any previously exposed Gemini API key or Firebase legacy token.
-- Set `GEMINI_API_KEY` in your hosting provider environment variables (e.g., Vercel) when using `/api/chat`.
+- Salin `secrets.example.h` menjadi `secrets.h` (diabaikan oleh `.gitignore`) dan isi kredensial lokal sebelum kompilasi di Arduino IDE.
+- Jangan menyimpan API key, token Firebase, atau password Wi-Fi secara langsung di dalam kode yang di-commit ke repositori publik.

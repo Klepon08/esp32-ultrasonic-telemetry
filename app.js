@@ -98,9 +98,7 @@ const els = {
   settingsError: document.getElementById("settings-error"),
 };
 
-/* ==========================================================================
-   Theme Management
-   ========================================================================== */
+/* Theme Management */
 
 function applyTheme(theme) {
   const isDark = theme === "dark";
@@ -118,9 +116,7 @@ function initTheme() {
   applyTheme(saved || (prefersDark ? "dark" : "light"));
 }
 
-/* ==========================================================================
-   Telemetry Zone & Statistics
-   ========================================================================== */
+/* Telemetry Zone & Statistics */
 
 function classifyZone(cm) {
   if (cm < DANGER_THRESHOLD_CM) {
@@ -214,9 +210,7 @@ function setChartOverlay(message) {
   }
 }
 
-/* ==========================================================================
-   Retina Canvas Line Chart
-   ========================================================================== */
+/* Retina Canvas Line Chart */
 
 function drawChart() {
   const canvas = els.chartCanvas;
@@ -338,9 +332,7 @@ function drawChart() {
   els.chartHoverReadout.textContent = `${activePt.item.value.toFixed(1)} cm @ ${formatClock(activePt.item.time)}`;
 }
 
-/* ==========================================================================
-   Demo Mode & Firebase Live Mode
-   ========================================================================== */
+/* Demo Mode & Firebase Live Mode */
 
 function isAllowedRemoteUrl(raw, allowRelative = false) {
   if (allowRelative && raw.startsWith("/") && !raw.startsWith("//")) return true;
@@ -501,9 +493,7 @@ async function startLiveMode() {
   }
 }
 
-/* ==========================================================================
-   Safe AI Diagnostic Assistant (XSS-Safe DOM + Zero Hardcoded Secrets)
-   ========================================================================== */
+/* Safe AI Diagnostic Assistant (XSS-Safe DOM + Zero Hardcoded Secrets) */
 
 function updateAiEngineBadge() {
   const labels = {
@@ -677,9 +667,7 @@ function resetChat() {
   );
 }
 
-/* ==========================================================================
-   Voice Recognition (Web Speech API)
-   ========================================================================== */
+/* Voice Recognition (Web Speech API) */
 
 function startVoiceInput() {
   if (state.activeRecognition) {
@@ -807,9 +795,7 @@ function syncSettingsUi() {
   updateAiEngineBadge();
 }
 
-/* ==========================================================================
-   Event Wiring (Zero Mouse Focus Ring Flash, Full Keyboard Support)
-   ========================================================================== */
+/* Event Wiring (Zero Mouse Focus Ring Flash, Full Keyboard Support) */
 
 function bindEvents() {
   // Prevent mouse-click focus ring flash while preserving keyboard :focus-visible
@@ -1011,9 +997,7 @@ function bindEvents() {
   window.addEventListener("resize", drawChart);
 }
 
-/* ==========================================================================
-   Bootstrap
-   ========================================================================== */
+/* Bootstrap */
 
 initTheme();
 bindEvents();
