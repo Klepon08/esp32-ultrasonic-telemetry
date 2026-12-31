@@ -596,7 +596,7 @@ async function queryAssistant(question) {
       },
       body: JSON.stringify({
         model: "gemini-3.5-flash-lite",
-        input: { parts: [{ text: prompt }] },
+        input: prompt,
       }),
       signal: makeTimeoutSignal(10000),
     });

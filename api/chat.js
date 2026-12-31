@@ -43,13 +43,24 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: "gemini-3.5-flash-lite",
-        input: { parts: [{ text: prompt }] },
+        input: prompt,
       }),
       signal: AbortSignal.timeout(10000),
     });
 
     if (!upstream.ok) {
-      res.status(upstream.status).json({ error: `Upstream Gemini error (${upstream.status})` });
+      let detail = "";
+      try {
+        const errBody = await upstream.json();
+        const msg = errBody?.error?.message;
+        if (typeof msg === "string" && msg.trim()) {
+          detail = `: ${msg.trim().slice(0, 160)}`;
+        }
+      } catch {
+        // Ignore non-JSON upstream error body
+      }
+      console.error(`Upstream Gemini error (${upstream.status})${detail}`);
+      res.status(upstream.status).json({ error: `Upstream Gemini error (${upstream.status})${detail}` });
       return;
     }
 
