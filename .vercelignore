@@ -1,0 +1,14 @@
+.git/
+.gitignore
+.vercel/
+.env
+.env.*
+secrets.h
+secrets.example.h
+esp32_hcsr04.ino
+hida aiiot.html
+docs/
+README.md
+.vscode/
+.agent/
+.agents/
