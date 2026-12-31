@@ -58,8 +58,11 @@
   --radius-md: 14px;
   --radius-pill: 999px;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 160ms;
-  --dur-med: 280ms;
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --dur-fast: 170ms;
+  --dur-med: 320ms;
+  --dur-slow: 520ms;
 }
 
 :root[data-theme="dark"] {
@@ -125,6 +128,7 @@ html, body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color var(--dur-med) var(--ease-fluid), color var(--dur-fast) ease;
 }
 
 .sr-only {
@@ -159,7 +163,8 @@ html, body {
   position: absolute;
   border-radius: 50%;
   filter: blur(84px);
-  transform: translateZ(0);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
 .orb-1 {
@@ -170,6 +175,7 @@ html, body {
   top: -14%;
   left: -8%;
   background: radial-gradient(circle, var(--orb-1) 0%, transparent 72%);
+  animation: orbFloat1 22s ease-in-out infinite alternate;
 }
 
 .orb-2 {
@@ -180,6 +186,7 @@ html, body {
   top: 12%;
   right: -10%;
   background: radial-gradient(circle, var(--orb-2) 0%, transparent 72%);
+  animation: orbFloat2 26s ease-in-out infinite alternate;
 }
 
 .orb-3 {
@@ -190,6 +197,36 @@ html, body {
   bottom: -16%;
   left: 28%;
   background: radial-gradient(circle, var(--orb-3) 0%, transparent 72%);
+  animation: orbFloat3 30s ease-in-out infinite alternate;
+}
+
+@keyframes orbFloat1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3.5vw, 2.5vh, 0) scale(1.06); }
+  100% { transform: translate3d(-1.5vw, 4vh, 0) scale(0.96); }
+}
+
+@keyframes orbFloat2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-3vw, -2vh, 0) scale(1.05); }
+  100% { transform: translate3d(2vw, 3.5vh, 0) scale(0.95); }
+}
+
+@keyframes orbFloat3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-2.5vw, -3vh, 0) scale(1.07); }
+  100% { transform: translate3d(3vw, -1vh, 0) scale(0.97); }
+}
+
+@keyframes fluidReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 /* Layout Shell */
@@ -240,6 +277,7 @@ html, body {
   justify-content: space-between;
   gap: 14px;
   padding: 12px 18px;
+  animation: fluidReveal var(--dur-slow) var(--ease-fluid) backwards;
 }
 
 .brand-group {
@@ -260,6 +298,14 @@ html, body {
   border: 1px solid var(--glass-bevel);
   box-shadow: 0 8px 20px -6px rgba(var(--accent-rgb), 0.34), inset 0 1px 0 var(--glass-specular);
   flex-shrink: 0;
+  transition: transform var(--dur-med) var(--ease-bounce), box-shadow var(--dur-med) var(--ease-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brand-group:hover .brand-mark {
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 12px 24px -6px rgba(var(--accent-rgb), 0.46), inset 0 1px 0 var(--glass-specular);
+  }
 }
 
 .brand-copy {
@@ -290,7 +336,9 @@ html, body {
 
 /* Segmented Glass Switch */
 .segmented-glass {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   padding: 0;
   border-radius: var(--radius-pill);
@@ -298,6 +346,26 @@ html, body {
   border: 1px solid var(--glass-bevel);
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
   gap: 0;
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--glass-control-hover);
+  box-shadow: 0 8px 20px -6px rgba(var(--accent-rgb), 0.42), inset 0 1px 0 var(--glass-specular);
+  transform: translate3d(0, 0, 0);
+  transition: transform 360ms var(--ease-bounce), box-shadow var(--dur-med) var(--ease-spring);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.segmented-glass.is-live .seg-thumb {
+  transform: translate3d(100%, 0, 0);
 }
 
 .top-bar .glass-btn {
@@ -309,6 +377,8 @@ html, body {
 }
 
 .seg-btn {
+  position: relative;
+  z-index: 1;
   appearance: none;
   border: 0;
   background: transparent;
@@ -317,10 +387,15 @@ html, body {
   font-size: 13.5px;
   font-weight: 600;
   min-height: 44px;
+  min-width: 72px;
   padding: 0 16px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-spring), opacity var(--dur-fast) ease, box-shadow var(--dur-med) var(--ease-spring), background var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: transform var(--dur-fast) var(--ease-bounce), color var(--dur-fast) ease;
+}
+
+.seg-btn:active {
+  transform: scale(0.95);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -330,9 +405,7 @@ html, body {
 }
 
 .seg-btn.is-selected {
-  background: var(--glass-control-hover);
   color: var(--accent);
-  box-shadow: 0 8px 20px -6px rgba(var(--accent-rgb), 0.42), inset 0 1px 0 var(--glass-specular);
 }
 
 /* Interactive Buttons & Chips (Zero Dark Outline, Colored Ambient Shadow Hint) */
@@ -355,7 +428,7 @@ input:disabled {
   gap: 8px;
   border-radius: var(--radius-pill);
   min-height: 44px;
-  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-med) var(--ease-spring), background var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: transform var(--dur-med) var(--ease-bounce), box-shadow var(--dur-med) var(--ease-spring), background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .glass-btn {
@@ -370,14 +443,15 @@ input:disabled {
 @media (hover: hover) and (pointer: fine) {
   .glass-btn:hover {
     background: var(--glass-control-hover);
-    transform: translateY(-1px);
+    transform: translate3d(0, -2px, 0) scale(1.015);
   }
 }
 
 .glass-btn:active,
 .glass-chip:active,
 .primary-glass-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.955);
+  transition-duration: 90ms;
 }
 
 .glass-btn.icon-only {
@@ -498,6 +572,15 @@ input:focus-visible {
   gap: 16px;
   min-width: 0;
   contain: layout style;
+  animation: fluidReveal var(--dur-slow) var(--ease-fluid) backwards;
+}
+
+.telemetry-panel {
+  animation-delay: 55ms;
+}
+
+.chat-panel {
+  animation-delay: 110ms;
 }
 
 .panel-header {
@@ -565,13 +648,43 @@ input:focus-visible {
   background: var(--glass-control);
   border: 0;
   box-shadow: inset 0 1px 0 var(--glass-specular), 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  transition: color var(--dur-med) ease, box-shadow var(--dur-med) var(--ease-spring), transform var(--dur-med) var(--ease-bounce);
+}
+
+.status-pill.is-zone-pop {
+  animation: zonePop 380ms var(--ease-bounce);
+}
+
+@keyframes zonePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 .status-dot {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
+}
+
+.status-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+  transform: scale(1);
+  animation: statusPulse 2.2s var(--ease-fluid) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes statusPulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  70% { transform: scale(2.5); opacity: 0; }
+  100% { transform: scale(2.5); opacity: 0; }
 }
 
 .status-pill.tone-accent {
@@ -601,11 +714,38 @@ input:focus-visible {
 /* Telemetry Hero & KPI Wells */
 
 .hero-well {
+  position: relative;
+  overflow: hidden;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: box-shadow var(--dur-med) var(--ease-spring);
+  transition: box-shadow var(--dur-slow) var(--ease-spring), transform var(--dur-med) var(--ease-spring);
+  animation: fluidReveal var(--dur-slow) var(--ease-fluid) 120ms backwards;
+}
+
+.hero-well::after,
+.kpi-well::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.24), transparent 70%);
+  transition: opacity var(--dur-med) ease;
+}
+
+:root[data-theme="dark"] .hero-well::after,
+:root[data-theme="dark"] .kpi-well::after {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.09), transparent 70%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-well:hover::after,
+  .kpi-well:hover::after {
+    opacity: 1;
+  }
 }
 
 .hero-well[data-zone="danger"] {
@@ -673,7 +813,7 @@ input:focus-visible {
   background: linear-gradient(90deg, var(--accent), rgba(var(--safe-rgb), 0.95));
   transform-origin: left center;
   will-change: transform;
-  transition: transform 260ms var(--ease-spring), background 260ms ease;
+  transition: background 320ms ease;
 }
 
 .range-notch {
@@ -733,10 +873,21 @@ input:focus-visible {
 }
 
 .kpi-well {
+  position: relative;
+  overflow: hidden;
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: transform var(--dur-med) var(--ease-bounce), box-shadow var(--dur-med) var(--ease-spring);
+  animation: fluidReveal var(--dur-slow) var(--ease-fluid) 165ms backwards;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kpi-well:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-elevated), inset 0 1px 0 var(--glass-specular);
+  }
 }
 
 .kpi-label {
@@ -904,17 +1055,17 @@ input:focus-visible {
   font-size: 14px;
   line-height: 1.5;
   word-wrap: break-word;
-  animation: msgEnter 220ms var(--ease-spring);
+  animation: msgEnter 320ms var(--ease-bounce);
 }
 
 @keyframes msgEnter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 12px, 0) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -999,8 +1150,18 @@ input:focus-visible {
   place-items: center;
   padding: 20px;
   background: var(--glass-modal-backdrop);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-fluid), visibility 240ms var(--ease-fluid);
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .modal-sheet {
@@ -1012,18 +1173,15 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: modalEnter 220ms var(--ease-spring);
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.95);
+  transition: transform 340ms var(--ease-bounce), opacity 220ms var(--ease-fluid);
+  will-change: transform, opacity;
 }
 
-@keyframes modalEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.modal-backdrop.is-open .modal-sheet {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .modal-sheet:focus {

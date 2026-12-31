@@ -46,9 +46,23 @@ const state = {
   activeRecognition: null,
 };
 
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const motion = {
+  displayDistance: 142.0,
+  targetDistance: 142.0,
+  velocity: 0,
+  stiffness: 150,
+  damping: 19,
+  rafId: 0,
+  lastTime: 0,
+  haloPhase: 0,
+};
+
 // DOM References
 const els = {
   root: document.documentElement,
+  modeSwitch: document.getElementById("mode-switch"),
   modeDemoBtn: document.getElementById("mode-demo-btn"),
   modeLiveBtn: document.getElementById("mode-live-btn"),
   themeBtn: document.getElementById("theme-btn"),
@@ -149,7 +163,7 @@ function formatClock(date) {
   return date.toLocaleTimeString("en-GB", { hour12: false });
 }
 
-function pushSample(distanceCm, timestamp = new Date()) {
+function pushSample(distanceCm, timestamp = new Date(), snappy = false) {
   const clamped = Math.max(2, Math.min(RANGE_MAX_CM, Number(distanceCm)));
   if (Number.isNaN(clamped)) return;
 
@@ -159,12 +173,72 @@ function pushSample(distanceCm, timestamp = new Date()) {
     state.history.shift();
   }
 
-  renderTelemetry();
-  drawChart();
+  renderTelemetry(snappy);
+  if (reducedMotionQuery.matches) drawChart();
 }
 
-function renderTelemetry() {
+function applyVisualDistance(cm) {
+  els.distanceValue.textContent = cm.toFixed(1);
+  const scale = Math.min(1, Math.max(0.02, cm / RANGE_MAX_CM));
+  els.rangeFill.style.transform = `scaleX(${scale.toFixed(4)})`;
+}
+
+function stepTelemetrySpring(now) {
+  if (!motion.lastTime) motion.lastTime = now;
+  const dt = Math.min(0.05, Math.max(0.001, (now - motion.lastTime) / 1000));
+  motion.lastTime = now;
+
+  const force = (motion.targetDistance - motion.displayDistance) * motion.stiffness;
+  motion.velocity = (motion.velocity + force * dt) * Math.exp(-motion.damping * dt);
+  motion.displayDistance += motion.velocity * dt;
+  motion.haloPhase = (motion.haloPhase + dt * 3.2) % (Math.PI * 2);
+
+  const settled = Math.abs(motion.targetDistance - motion.displayDistance) < 0.04 && Math.abs(motion.velocity) < 0.04;
+  if (settled) {
+    motion.displayDistance = motion.targetDistance;
+    motion.velocity = 0;
+  }
+
+  applyVisualDistance(motion.displayDistance);
+  drawChart();
+
+  if (!settled) {
+    motion.rafId = requestAnimationFrame(stepTelemetrySpring);
+  } else {
+    motion.rafId = 0;
+    motion.lastTime = 0;
+  }
+}
+
+function animateDistanceTo(targetCm, snappy = false) {
+  motion.targetDistance = targetCm;
+  motion.stiffness = snappy ? 380 : 150;
+  motion.damping = snappy ? 30 : 19;
+
+  if (reducedMotionQuery.matches) {
+    if (motion.rafId) {
+      cancelAnimationFrame(motion.rafId);
+      motion.rafId = 0;
+    }
+    motion.displayDistance = targetCm;
+    motion.velocity = 0;
+    applyVisualDistance(targetCm);
+    drawChart();
+    return;
+  }
+
+  if (!motion.rafId) {
+    motion.lastTime = 0;
+    motion.rafId = requestAnimationFrame(stepTelemetrySpring);
+  }
+}
+
+function renderTelemetry(snappy = false) {
   if (state.mode === "live" && state.history.length === 0) {
+    if (motion.rafId) {
+      cancelAnimationFrame(motion.rafId);
+      motion.rafId = 0;
+    }
     els.distanceValue.textContent = "--";
     if (els.heroWell.dataset.zone !== "neutral") {
       els.heroWell.dataset.zone = "neutral";
@@ -182,15 +256,13 @@ function renderTelemetry() {
   const value = state.currentDistance;
   const zone = classifyZone(value);
 
-  els.distanceValue.textContent = value.toFixed(1);
   if (els.heroWell.dataset.zone !== zone.key) {
     els.heroWell.dataset.zone = zone.key;
     els.zonePill.textContent = zone.label;
-    els.zonePill.className = `status-pill ${zone.pillClass}`;
+    els.zonePill.className = `status-pill ${zone.pillClass} is-zone-pop`;
   }
 
-  const scale = Math.min(1, Math.max(0.02, value / RANGE_MAX_CM));
-  els.rangeFill.style.transform = `scaleX(${scale.toFixed(4)})`;
+  animateDistanceTo(value, snappy);
 
   if (state.history.length > 0) {
     const latest = state.history[state.history.length - 1];
@@ -303,8 +375,10 @@ function drawChart() {
 
   const points = data.map((item, idx) => {
     const ratio = data.length === 1 ? 0.5 : idx / (MAX_HISTORY - 1);
+    const isLatest = idx === data.length - 1;
+    const displayVal = isLatest ? motion.displayDistance : item.value;
     const x = CHART_PAD.left + ratio * plotW;
-    const y = CHART_PAD.top + plotH - (item.value / RANGE_MAX_CM) * plotH;
+    const y = CHART_PAD.top + plotH - (displayVal / RANGE_MAX_CM) * plotH;
     return { x, y, item };
   });
 
@@ -338,6 +412,16 @@ function drawChart() {
     ? state.hoverIndex
     : points.length - 1;
   const activePt = points[activeIdx];
+
+  // Soft radar halo around active/hovered point
+  const haloRadius = 8 + Math.sin(motion.haloPhase) * 2.5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(activePt.x, activePt.y, haloRadius, 0, Math.PI * 2);
+  ctx.fillStyle = lineColor;
+  ctx.globalAlpha = 0.2;
+  ctx.fill();
+  ctx.restore();
 
   ctx.beginPath();
   ctx.arc(activePt.x, activePt.y, 4.5, 0, Math.PI * 2);
@@ -392,6 +476,7 @@ function seedDemoHistory() {
 function startDemoMode() {
   stopLiveMode();
   state.mode = "demo";
+  els.modeSwitch.classList.remove("is-live");
   els.modeDemoBtn.classList.add("is-selected");
   els.modeDemoBtn.setAttribute("aria-pressed", "true");
   els.modeLiveBtn.classList.remove("is-selected");
@@ -424,6 +509,7 @@ async function startLiveMode() {
   stopLiveMode();
   clearInterval(state.demoTimer);
   state.mode = "live";
+  els.modeSwitch.classList.add("is-live");
   els.modeLiveBtn.classList.add("is-selected");
   els.modeLiveBtn.setAttribute("aria-pressed", "true");
   els.modeDemoBtn.classList.remove("is-selected");
@@ -755,8 +841,8 @@ function startVoiceInput() {
 }
 
 function getActiveModal() {
-  if (!els.archModal.classList.contains("hidden")) return els.archModal;
-  if (!els.settingsModal.classList.contains("hidden")) return els.settingsModal;
+  if (els.archModal.classList.contains("is-open")) return els.archModal;
+  if (els.settingsModal.classList.contains("is-open")) return els.settingsModal;
   return null;
 }
 
@@ -769,7 +855,8 @@ function openModal(modalEl, triggerEl = null) {
   state.lastModalTrigger = triggerEl instanceof HTMLElement
     ? triggerEl
     : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-  modalEl.classList.remove("hidden");
+  modalEl.classList.add("is-open");
+  modalEl.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   // Focus dialog sheet itself so opening via mouse does not flash a ring on the close button
   const sheet = modalEl.querySelector(".modal-sheet");
@@ -777,8 +864,9 @@ function openModal(modalEl, triggerEl = null) {
 }
 
 function closeModal(modalEl) {
-  if (modalEl.classList.contains("hidden")) return;
-  modalEl.classList.add("hidden");
+  if (!modalEl.classList.contains("is-open")) return;
+  modalEl.classList.remove("is-open");
+  modalEl.setAttribute("aria-hidden", "true");
   if (!getActiveModal()) {
     document.body.style.overflow = "";
     if (state.lastModalTrigger) {
@@ -861,7 +949,7 @@ function bindEvents() {
     els.simManualBtn.setAttribute("aria-pressed", "true");
     els.simAutoBtn.classList.remove("is-selected");
     els.simAutoBtn.setAttribute("aria-pressed", "false");
-    pushSample(Number(e.target.value));
+    pushSample(Number(e.target.value), new Date(), true);
   });
 
   els.presetBtns.forEach((btn) => {
@@ -1011,6 +1099,28 @@ function bindEvents() {
       startLiveMode();
     }
   });
+
+  els.zonePill.addEventListener("animationend", () => {
+    els.zonePill.classList.remove("is-zone-pop");
+  });
+
+  // Subtle pointer-tracking specular sheen on glass wells (fine pointer only)
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".hero-well, .kpi-well").forEach((card) => {
+      let sheenRaf = 0;
+      card.addEventListener("pointermove", (e) => {
+        if (reducedMotionQuery.matches || sheenRaf) return;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        sheenRaf = requestAnimationFrame(() => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${clientX - rect.left}px`);
+          card.style.setProperty("--my", `${clientY - rect.top}px`);
+          sheenRaf = 0;
+        });
+      });
+    });
+  }
 
   window.addEventListener("resize", drawChart);
 }
