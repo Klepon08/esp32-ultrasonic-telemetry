@@ -100,6 +100,22 @@ const els = {
 
 /* Theme Management */
 
+let chartPalette = null;
+
+function refreshChartPalette() {
+  const styles = getComputedStyle(els.root);
+  chartPalette = {
+    gridColor: styles.getPropertyValue("--chart-grid").trim(),
+    axisColor: styles.getPropertyValue("--chart-axis").trim(),
+    lineColor: styles.getPropertyValue("--chart-line").trim(),
+    fillTop: styles.getPropertyValue("--chart-fill-top").trim(),
+    fillBottom: styles.getPropertyValue("--chart-fill-bottom").trim(),
+    dangerColor: styles.getPropertyValue("--danger").trim(),
+    warnColor: styles.getPropertyValue("--warn").trim(),
+    monoFont: styles.getPropertyValue("--font-mono").trim(),
+  };
+}
+
 function applyTheme(theme) {
   const isDark = theme === "dark";
   els.root.dataset.theme = isDark ? "dark" : "light";
@@ -107,6 +123,7 @@ function applyTheme(theme) {
   els.themeSun.classList.toggle("hidden", !isDark);
   els.themeMoon.classList.toggle("hidden", isDark);
   writeStorage(localStorage, "hida_theme", isDark ? "dark" : "light");
+  refreshChartPalette();
   drawChart();
 }
 
@@ -149,10 +166,12 @@ function pushSample(distanceCm, timestamp = new Date()) {
 function renderTelemetry() {
   if (state.mode === "live" && state.history.length === 0) {
     els.distanceValue.textContent = "--";
-    els.heroWell.dataset.zone = "neutral";
-    els.zonePill.textContent = "Awaiting Data";
-    els.zonePill.className = "status-pill tone-neutral";
-    els.rangeFill.style.width = "0%";
+    if (els.heroWell.dataset.zone !== "neutral") {
+      els.heroWell.dataset.zone = "neutral";
+      els.zonePill.textContent = "Awaiting Data";
+      els.zonePill.className = "status-pill tone-neutral";
+    }
+    els.rangeFill.style.transform = "scaleX(0)";
     els.lastUpdated.textContent = "Updated --:--:--";
     els.statMin.textContent = "--";
     els.statAvg.textContent = "--";
@@ -164,12 +183,14 @@ function renderTelemetry() {
   const zone = classifyZone(value);
 
   els.distanceValue.textContent = value.toFixed(1);
-  els.heroWell.dataset.zone = zone.key;
-  els.zonePill.textContent = zone.label;
-  els.zonePill.className = `status-pill ${zone.pillClass}`;
+  if (els.heroWell.dataset.zone !== zone.key) {
+    els.heroWell.dataset.zone = zone.key;
+    els.zonePill.textContent = zone.label;
+    els.zonePill.className = `status-pill ${zone.pillClass}`;
+  }
 
-  const pct = Math.min(100, Math.max(2, (value / RANGE_MAX_CM) * 100));
-  els.rangeFill.style.width = `${pct.toFixed(1)}%`;
+  const scale = Math.min(1, Math.max(0.02, value / RANGE_MAX_CM));
+  els.rangeFill.style.transform = `scaleX(${scale.toFixed(4)})`;
 
   if (state.history.length > 0) {
     const latest = state.history[state.history.length - 1];
@@ -221,8 +242,12 @@ function drawChart() {
   if (rect.width === 0 || rect.height === 0) return;
 
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.round(rect.width * dpr);
-  canvas.height = Math.round(rect.height * dpr);
+  const targetW = Math.round(rect.width * dpr);
+  const targetH = Math.round(rect.height * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const w = rect.width;
@@ -230,15 +255,8 @@ function drawChart() {
   const plotW = w - CHART_PAD.left - CHART_PAD.right;
   const plotH = h - CHART_PAD.top - CHART_PAD.bottom;
 
-  const styles = getComputedStyle(els.root);
-  const gridColor = styles.getPropertyValue("--chart-grid").trim();
-  const axisColor = styles.getPropertyValue("--chart-axis").trim();
-  const lineColor = styles.getPropertyValue("--chart-line").trim();
-  const fillTop = styles.getPropertyValue("--chart-fill-top").trim();
-  const fillBottom = styles.getPropertyValue("--chart-fill-bottom").trim();
-  const dangerColor = styles.getPropertyValue("--danger").trim();
-  const warnColor = styles.getPropertyValue("--warn").trim();
-  const monoFont = styles.getPropertyValue("--font-mono").trim();
+  if (!chartPalette) refreshChartPalette();
+  const { gridColor, axisColor, lineColor, fillTop, fillBottom, dangerColor, warnColor, monoFont } = chartPalette;
 
   ctx.clearRect(0, 0, w, h);
 
