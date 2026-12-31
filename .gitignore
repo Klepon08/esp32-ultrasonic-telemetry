@@ -3,6 +3,11 @@
 .env.*
 secrets.h
 
+# Internal Planning Docs
+docs/PRD.md
+docs/DESIGN.md
+docs/PREFERENCES.md
+
 # Vercel & Build Artifacts
 .vercel/
 node_modules/

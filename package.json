@@ -1,7 +1,7 @@
 {
-  "name": "esp32-hcsr04-aiot",
+  "name": "esp32-ultrasonic-telemetry",
   "version": "1.0.0",
-  "description": "Real-time ESP32 + HC-SR04 ultrasonic telemetry dashboard with Firebase RTDB and serverless Gemini diagnostic proxy.",
+  "description": "Sistem pemantauan jarak ultrasonik waktu nyata berbasis ESP32, sensor HC-SR04, dan Firebase Realtime Database.",
   "private": true,
   "type": "module",
   "license": "MIT",

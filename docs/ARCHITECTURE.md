@@ -1,42 +1,42 @@
-# System Architecture: Hida AIoT
+# Arsitektur Sistem: esp32-ultrasonic-telemetry
 
-## 1. End-to-End Pipeline
+## 1. Alur Data Sistem
 
 ```text
-[HC-SR04 Ultrasonic Sensor]
-        |  40 kHz pulse (Trig: GPIO 5, Echo: GPIO 18)
+[Sensor Ultrasonik HC-SR04]
+        |  pulsa 40 kHz (Trig: GPIO 5, Echo: GPIO 18)
         v
-[ESP32 Microcontroller]  (esp32_hcsr04.ino)
-        |  HTTPS every 2000 ms (validates 0 < d < 400 cm)
+[Mikrokontroler ESP32]  (esp32_hcsr04.ino)
+        |  HTTPS tiap 2000 ms (filter 0 < d < 400 cm)
         v
 [Firebase Realtime Database]  (asia-southeast1)
-        |-- sensor/jarak    (float: latest reading, setFloat)
-        |-- sensor/riwayat  (push list: rolling history, pushFloat)
+        |-- sensor/jarak    (float: nilai pembacaan terkini, setFloat)
+        |-- sensor/riwayat  (daftar push: riwayat pengukuran, pushFloat)
         v
-[Static Web Dashboard]  (index.html + styles.css + app.js)
-        |-- Demo Simulator (offline fallback & interactive slider/presets)
-        |-- Retina Canvas Chart (last 30 samples + 10 cm / 100 cm guides)
-        |-- Diagnostic Assistant
-                |-- Local Telemetry Engine (offline, zero key)
-                |-- POST /api/chat -> [Vercel Serverless Proxy] (api/chat.js) -> Gemini 3.5 Flash-Lite
-                |-- Optional BYOK (sessionStorage only) -> Gemini 3.5 Flash-Lite
+[Antarmuka Web Statis]  (index.html + styles.css + app.js)
+        |-- Mode Simulasi (pengujian luring dengan slider dan preset)
+        |-- Grafik Canvas (30 sampel terakhir dengan garis batas 10 cm dan 100 cm)
+        |-- Panel Diagnostik
+                |-- Mode Lokal (luring, tanpa kunci API)
+                |-- POST /api/chat -> [Fungsi Vercel] (api/chat.js) -> Gemini 3.5 Flash-Lite
+                |-- Mode BYOK opsional (tersimpan pada sessionStorage) -> Gemini 3.5 Flash-Lite
 ```
 
-## 2. Hardware Layer (`esp32_hcsr04.ino`)
+## 2. Lapisan Perangkat Keras (`esp32_hcsr04.ino`)
 
-| Parameter | Value | Source |
-| --- | --- | --- |
-| Microcontroller | ESP32 | `esp32_hcsr04.ino` |
-| Trigger Pin | `GPIO 5` (`OUTPUT`) | `esp32_hcsr04.ino:6` |
-| Echo Pin | `GPIO 18` (`INPUT`) | `esp32_hcsr04.ino:7` |
-| Sound Speed Constant | `0.034 cm/us` | `esp32_hcsr04.ino:8` |
-| Distance Formula | `duration * 0.034 / 2` | `esp32_hcsr04.ino:26` |
-| Polling Interval | `2000 ms` (`0.5 Hz`) | `esp32_hcsr04.ino:58` |
-| Valid Range Filter | `0 < distanceCm < 400` | `esp32_hcsr04.ino:63` |
+| Parameter | Nilai |
+| --- | --- |
+| Mikrokontroler | ESP32 |
+| Pin Trigger | `GPIO 5` (`OUTPUT`) |
+| Pin Echo | `GPIO 18` (`INPUT`) |
+| Konstanta Kecepatan Bunyi | `0,034 cm/us` |
+| Persamaan Jarak | `duration * 0.034 / 2` |
+| Interval Pengambilan Sampel | `2000 ms` (`0,5 Hz`) |
+| Rentang Valid | `0 < distanceCm < 400` |
 
-**Hardware note:** HC-SR04 outputs a 5V echo signal on many boards. Use a resistive voltage divider (for example `1 kOhm` + `2 kOhm`) on `GPIO 18` to protect the 3.3V ESP32 input pin.
+**Catatan perangkat keras:** Modul HC-SR04 umumnya mengeluarkan sinyal echo 5V. Gunakan pembagi tegangan resistif (misalnya `1 kOhm` dan `2 kOhm`) pada `GPIO 18` untuk melindungi pin masukan ESP32 yang bekerja pada level logika 3,3V.
 
-## 3. Cloud Data Schema (Firebase RTDB)
+## 3. Skema Basis Data (Firebase RTDB)
 
 ```json
 {
@@ -50,28 +50,23 @@
 }
 ```
 
-- **Read path in Live Mode (`app.js`):** REST `GET` requests to `/sensor/jarak.json` and `/sensor/riwayat.json?orderBy="$key"&limitToLast=30` every `2500 ms`. Using REST polling avoids embedding Firebase Web SDK credentials in public static code.
-- **Recommended RTDB Rules:** Allow `.read: true` on `/sensor` if public live viewing is desired, and restrict `.write` strictly to authenticated firmware clients.
+- **Pembacaan pada Mode Live (`app.js`):** Menggunakan permintaan REST `GET` ke `/sensor/jarak.json` dan `/sensor/riwayat.json?orderBy="$key"&limitToLast=30` setiap `2500 ms`. Pendekatan REST dipilih agar kredensial Firebase Web SDK tidak perlu ditanam pada kode klien statis.
+- **Aturan Akses RTDB:** Atur `.read: true` pada `/sensor` bila pemantauan publik diperlukan, dan batasi `.write` hanya untuk perangkat firmware yang terautentikasi.
 
-## 4. Frontend Module Structure
+## 4. Struktur Frontend
 
-- **`index.html`:** Semantic layout (`header`, `main`, two `section` decks, two accessible `role="dialog"` modals for Architecture and Settings).
-- **`styles.css`:** CSS custom properties for Light/Dark Adaptive Liquid Glass, responsive CSS Grid (`1.06fr / 0.94fr` desktop, single-column `< 1024px`), and GPU-composited transitions.
-- **`app.js`:** Single-state store (`state`) managing:
-  - Theme persistence (`localStorage`: `hida_theme`).
-  - Session AI/endpoint config (`sessionStorage`: `hida_ai_mode`, `hida_proxy_url`, `hida_gemini_key`, `hida_firebase_url`).
-  - Retina (`devicePixelRatio`) Canvas chart renderer with pointer hover readout.
-  - Safe DOM chat rendering (`document.createElement` + `textContent`).
-  - Web Speech API recognition (`SpeechRecognition` / `webkitSpeechRecognition`) and `speechSynthesis`.
+- **`index.html`:** Tata letak semantik terdiri atas bilah atas, dua panel utama (telemetri dan panel diagnostik), serta dua dialog (`role="dialog"`) untuk ringkasan arsitektur dan pengaturan koneksi.
+- **`styles.css`:** Variabel CSS untuk tema terang dan gelap, tata letak CSS Grid responsif (dua kolom pada layar `>= 1024px`, satu kolom di bawahnya), serta dukungan `prefers-reduced-motion`.
+- **`app.js`:** Mengelola status aplikasi, penyimpanan preferensi tema (`localStorage`), konfigurasi sesi (`sessionStorage`), penggambaran grafik Canvas berbasis `devicePixelRatio`, penyusunan pesan DOM melalui `textContent`, serta antarmuka Web Speech API.
 
-## 5. Serverless AI Proxy (`api/chat.js`)
+## 5. Proxy API (`api/chat.js`)
 
-- Accepts `POST` JSON `{ question, distanceCm, zone, historyCount }`.
-- Validates payload types and caps `question` at `400` characters.
-- Reads `process.env.GEMINI_API_KEY` on the server and forwards the grounded prompt to `gemini-3.5-flash-lite` via the Interactions API (`x-goog-api-key` header).
-- Returns `{ reply }` on success or structured HTTP `400/405/500/502` errors without leaking server keys.
+- Menerima permintaan `POST` JSON dengan bidang `{ question, distanceCm, zone, historyCount }`.
+- Memvalidasi tipe data masukan dan membatasi panjang `question` maksimal `400` karakter.
+- Membaca `process.env.GEMINI_API_KEY` di sisi server dan meneruskan permintaan ke `gemini-3.5-flash-lite` melalui Interactions API.
+- Mengembalikan `{ reply }` saat berhasil atau kode status `400`, `405`, `500`, `502`, dan `504` tanpa membocorkan kunci server.
 
-## 6. Security Boundaries
+## 6. Batasan Keamanan
 
-- **Client code (`index.html`, `app.js`):** Contains zero API keys or database secrets.
-- **Firmware (`esp32_hcsr04.ino`):** Loads Wi-Fi and Firebase credentials from local `secrets.h` (copied from `secrets.example.h` and ignored by `.gitignore`).
+- **Kode klien (`index.html`, `app.js`):** Tidak menyimpan kunci API maupun kredensial basis data.
+- **Firmware (`esp32_hcsr04.ino`):** Memuat kredensial Wi-Fi dan Firebase dari berkas lokal `secrets.h` yang diabaikan oleh `.gitignore`.
