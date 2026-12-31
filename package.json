@@ -1,5 +1,14 @@
 {
   "name": "esp32-hcsr04-aiot",
+  "version": "1.0.0",
+  "description": "Real-time ESP32 + HC-SR04 ultrasonic telemetry dashboard with Firebase RTDB and serverless Gemini diagnostic proxy.",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "verify": "node --check app.js && node --check api/chat.js"
+  }
 }

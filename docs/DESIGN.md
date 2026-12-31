@@ -11,7 +11,7 @@
 - **Canvas & Chromatic Wash:** `#eef3f9` base with three blurred radial orbs (`rgba(56, 189, 248, 0.28)`, `rgba(99, 102, 241, 0.20)`, `rgba(20, 184, 166, 0.18)`) so frosted refraction is clearly visible.
 - **Surface Hierarchy:**
   - `.glass-surface`: `rgba(255, 255, 255, 0.56)` + `backdrop-filter: blur(24px) saturate(180%)`
-  - `.glass-well`: `rgba(255, 255, 255, 0.42)` + `backdrop-filter: blur(16px) saturate(160%)`
+  - `.glass-well`: `rgba(255, 255, 255, 0.42)` (translucent well inside `.glass-surface`, without redundant nested `backdrop-filter` to prevent double-pass blur flicker)
   - `.glass-control`: `rgba(255, 255, 255, 0.52)` (hover `0.72`)
 - **Text Contrast (WCAG 2.2 AA):** Primary `#0f172a`, Secondary `#334155`, Muted `#475569`.
 - **Semantic Accents & Interactive Gradients (WCAG 2.2 AA `>= 4.5:1`):**
@@ -24,7 +24,7 @@
 - **Canvas & Chromatic Wash:** `#0b0f17` base with low-key orbs (`rgba(14, 165, 233, 0.22)`, `rgba(99, 102, 241, 0.20)`, `rgba(16, 185, 129, 0.14)`).
 - **Surface Hierarchy:**
   - `.glass-surface`: `rgba(20, 26, 38, 0.58)` + `backdrop-filter: blur(24px) saturate(180%)`
-  - `.glass-well`: `rgba(28, 36, 52, 0.44)` + `backdrop-filter: blur(16px) saturate(160%)`
+  - `.glass-well`: `rgba(28, 36, 52, 0.44)` (translucent well inside `.glass-surface`, without redundant nested `backdrop-filter`)
   - `.glass-control`: `rgba(34, 43, 62, 0.52)` (hover `rgba(48, 60, 84, 0.68)`)
 - **Text Contrast (WCAG 2.2 AA):** Primary `#f1f5f9`, Secondary `#cbd5e1`, Muted `#94a3b8`.
 - **Semantic Accents:** `--accent: #38bdf8`, `--safe: #34d399`, `--warn: #fbbf24`, `--danger: #f87171`; `--chart-line: #38bdf8`, `--chart-fill-top: rgba(56, 189, 248, 0.26)`.
@@ -47,7 +47,7 @@
 
 ## 5. Interaction, Motion & Accessibility
 
-- **GPU-Composited Motion:** Animate `transform` and `opacity` with spring easing `cubic-bezier(0.22, 1, 0.36, 1)`; collapse animations under `@media (prefers-reduced-motion: reduce)`.
+- **GPU-Composited Motion:** Animate `transform` (including `scaleX()` on `.range-fill`) and `opacity` with spring easing `cubic-bezier(0.22, 1, 0.36, 1)`; isolate `.top-bar` and `.ambient-canvas` onto dedicated compositor layers to prevent `backdrop-filter` flicker; collapse animations under `@media (prefers-reduced-motion: reduce)`.
 - **Focus Hygiene:** Mouse left-click focus flash on buttons is suppressed via `mousedown` `preventDefault()`, while keyboard focus rings remain visible via `:focus-visible` (`2px solid var(--accent)`).
 - **Responsive Targets:**
   - Desktop (`>= 1024px`): 2-column grid (`minmax(0, 1.06fr) minmax(0, 0.94fr)`).

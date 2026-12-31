@@ -14,7 +14,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { question, distanceCm, zone, historyCount } = req.body || {};
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const { question, distanceCm, zone, historyCount } = body;
   if (typeof question !== "string" || !question.trim() || question.length > 400) {
     res.status(400).json({ error: "Invalid question payload." });
     return;
@@ -75,6 +76,9 @@ export default async function handler(req, res) {
       .join("\n\n");
     res.status(200).json({ reply: reply || "No text returned." });
   } catch (err) {
-    res.status(502).json({ error: "Failed to reach Gemini API." });
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    res.status(isTimeout ? 504 : 502).json({
+      error: isTimeout ? "Gemini API request timed out." : "Failed to reach Gemini API.",
+    });
   }
 }

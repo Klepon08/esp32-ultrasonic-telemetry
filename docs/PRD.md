@@ -48,7 +48,7 @@ Hardware-backed IoT student prototypes typically fail as public portfolio pieces
 - **Security:** Zero hardcoded API keys in `index.html`, `app.js`, or `api/chat.js`; firmware credentials isolated via `secrets.example.h` / `.gitignore`.
 - **Visual Craft:** Adaptive Liquid Glass across Light and Dark modes, pure depth without wireframe outlines, WCAG 2.2 AA contrast, and `prefers-reduced-motion` support.
 - **Responsiveness:** `0px` horizontal overflow across `375px`, `768px`, `1024px`, and `1440px` viewports; minimum `44px` tap targets on primary controls.
-- **Zero Build Dependency:** Runs directly as static HTML/CSS/ES modules on any static host or Vercel (with `api/chat.js`).
+- **Zero Build Dependency:** Runs directly as static HTML/CSS/JS (`defer` script for `file://` compatibility) on any static host or Vercel (with ESM serverless function `api/chat.js`).
 
 ## 6. Out of Scope (Current Release)
 

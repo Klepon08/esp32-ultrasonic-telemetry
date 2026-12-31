@@ -26,19 +26,23 @@ Dashboard pemantauan jarak ultrasonik secara real-time berbasis ESP32, sensor HC
 
 ```text
 esp32_hcsr04/
+├── api/
+│   └── chat.js         # Vercel serverless proxy untuk Gemini Interactions API
 ├── docs/
 │   ├── PRD.md          # Kebutuhan produk dan kriteria penerimaan
 │   ├── ARCHITECTURE.md # Arsitektur end-to-end hardware, RTDB, dan proxy
 │   └── DESIGN.md       # Spesifikasi token Adaptive Liquid Glass dan interaksi
-├── api/
-│   └── chat.js         # Vercel serverless proxy untuk Gemini API
 ├── index.html          # Halaman utama dashboard telemetri
 ├── styles.css          # Token desain Adaptive Liquid Glass dan tata letak responsif
 ├── app.js              # Logika telemetri, grafik Canvas, Demo/Live, dan asisten AI
 ├── esp32_hcsr04.ino    # Firmware Arduino untuk ESP32
 ├── secrets.example.h   # Template kredensial lokal firmware
+├── package.json        # Metadata modul ESM dan skrip verifikasi sintaks
 ├── vercel.json         # Konfigurasi deploy dan header keamanan Vercel
-├── .gitignore          # Pengecualian kredensial dan dokumen kerja internal
+├── .vercelignore       # Pengecualian file non-web saat deploy ke Vercel
+├── .gitattributes      # Standarisasi line ending LF lintas platform
+├── .gitignore          # Pengecualian kredensial lokal dan artefak build
+├── LICENSE             # Lisensi MIT
 └── README.md
 ```
 
@@ -54,14 +58,24 @@ python -m http.server 8080
 
 Buka `http://localhost:8080`. Dashboard otomatis berjalan pada **Demo Mode** sehingga slider simulasi, preset zona, grafik 30 sampel, dan **Local Telemetry Engine** langsung aktif tanpa perangkat keras. Klik **Live** pada bilah atas untuk membaca data langsung dari Firebase RTDB.
 
+Untuk memverifikasi sintaks JavaScript klien dan serverless proxy:
+
+```bash
+npm run verify
+```
+
 ## Deploy ke Vercel
 
 1. Push repositori ini ke GitHub dan pastikan file lokal sensitif (`secrets.h`, `.env*`) tetap terabaikan.
 2. Impor repositori di Vercel dengan **Framework Preset: Other** (tanpa *build command*).
 3. Tambahkan environment variable `GEMINI_API_KEY` di **Project Settings > Environment Variables** untuk mengaktifkan mode **Serverless Proxy (`/api/chat`)**.
-4. Klik **Deploy**. Header keamanan dan aturan cache diterapkan otomatis melalui `vercel.json`.
+4. Klik **Deploy**. Header keamanan dan aturan cache diterapkan otomatis melalui `vercel.json`, sementara `.vercelignore` menjaga agar hanya aset web dan fungsi `/api/chat` yang ikut terunggah.
 
 ## Catatan Keamanan Firmware
 
 - Salin `secrets.example.h` menjadi `secrets.h` (diabaikan oleh `.gitignore`) dan isi kredensial lokal sebelum kompilasi di Arduino IDE.
 - Jangan menyimpan API key, token Firebase, atau password Wi-Fi secara langsung di dalam kode yang di-commit ke repositori publik.
+
+## Lisensi
+
+Proyek ini dirilis di bawah [Lisensi MIT](./LICENSE).

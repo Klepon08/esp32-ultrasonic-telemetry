@@ -1133,21 +1133,6 @@ input:focus-visible {
   }
 }
 
-@media (max-width: 480px) {
-  .seg-btn {
-    padding: 0 13px;
-  }
-
-  #arch-btn {
-    width: 46px;
-    padding: 0;
-  }
-
-  .arch-label {
-    display: none;
-  }
-}
-
 @media (max-width: 640px) {
   .app-shell {
     padding: 12px;
@@ -1218,6 +1203,21 @@ input:focus-visible {
 
   .primary-glass-btn {
     padding: 0 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .seg-btn {
+    padding: 0 13px;
+  }
+
+  #arch-btn {
+    width: 46px;
+    padding: 0;
+  }
+
+  .arch-label {
+    display: none;
   }
 }
 

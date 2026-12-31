@@ -3,25 +3,12 @@
 .env.*
 secrets.h
 
-# Legacy prototype containing hardcoded keys (keep local only)
-hida aiiot.html
-
-# Internal working docs & raw audit captures
-docs/PREFERENCES.md
-docs/HANDOFF_*.md
-docs/MEMORY.md
-docs/TASKS.md
-docs/audit/
-
-# Editor, OS, Build & Agent artifacts
-.vscode/
-.agent/
-.agents/
-.DS_Store
-Thumbs.db
+# Vercel & Build Artifacts
+.vercel/
 node_modules/
 dist/
-.vercel/
 
-.vercel
-.env*
+# Editor & OS
+.vscode/
+.DS_Store
+Thumbs.db
